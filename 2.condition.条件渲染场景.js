@@ -28,7 +28,6 @@ function track(target, key){
         depsMap.set(key, deps = new Set())
     }
     deps.add(activeEffect)
-    activeEffect.deps.push(deps)
 
 }
 
@@ -47,42 +46,29 @@ function trigger(target, key){
     effetsToRun.forEach(effect=>effect())
 }
 
-const effectStack = []
 function effect(fn){
-    const hofn = () => {
-        cleanup(hofn);
-        activeEffect = hofn;
-        effectStack.push(hofn);
+    const effectFn = () => {
+        cleanup(effectFn);
+        activeEffect = effectFn;
         fn();
-        effectStack.pop();
-        activeEffect = effectStack[effectStack.length - 1]
+        activeEffect = undefined;
     }
-    hofn.deps = [];
-    hofn();
+    effectFn.deps = [];
+    effectFn();
 }
 
-function cleanup(hofn){
-    for(let i=0; i<hofn.deps.length; i++){
-        const deps = hofn.deps[i];
-        deps.delete(hofn)
+function cleanup(effectFn){
+    for(let i=0; i<effectFn.deps.length; i++){
+        const deps = effectFn.deps[i];
+        deps.delete(effectFn)
     }
-    hofn.deps.length = 0;
+    effectFn.deps.length = 0;
 }
 
-const app = document.getElementById('app')
+const conditionApp = document.getElementById('app-condition')
+const btn = document.getElementById('btn')
+btn.addEventListener('click', () => proxyObj.bool = !proxyObj.bool)
 
 effect(() => {
-    app.innerHTML = proxyObj.bool ? proxyObj.num++ : 'hidden'
+    conditionApp.innerHTML = proxyObj.bool ? proxyObj.num : 'hidden'
 })
-
-app.addEventListener('click', ()=>proxyObj.num++)
-
-effect(() => {
-    console.log('before')
-    effect(() => {
-        console.log(proxyObj.bool, 'inner')
-    })
-    console.log(proxyObj.num, 'outer'); // 外层渲染在最后, 若无stack, 此时activeEffect还是内层的effect
-})
-
-// effect收集依赖和后期再次访问是两种情况

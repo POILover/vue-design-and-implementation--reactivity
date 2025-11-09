@@ -53,7 +53,6 @@ function trigger(target, key){
     })
 }
 
-// 执行完后需要重新获取effectFn对应的依赖
 const effectStack = []
 function effect(fn, options = {}){
     const hofn = () => {

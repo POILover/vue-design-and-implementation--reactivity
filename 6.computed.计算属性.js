@@ -13,13 +13,13 @@ const proxyObj = new Proxy(obj, {
     }
 })
 
-let activeEffect;
+let activeEffect
 
 function track(target, key){
     if(!activeEffect){
         return
     }
-    let depsMap = bucket.get(target);
+    let depsMap = bucket.get(target)
     if(!depsMap){
         bucket.set(target, depsMap = new Map())
     }
@@ -33,62 +33,63 @@ function track(target, key){
 }
 
 function trigger(target, key){
-    const depsMap = bucket.get(target);
+    const depsMap = bucket.get(target)
     if(!depsMap){
         return
     }
     const effects = depsMap.get(key)
-    const effetsToRun = new Set();
-    effects && effects.forEach((effect)=>{
-        if(activeEffect!==effect){
-            effetsToRun.add(effect)
+    const effectsToRun = new Set()
+    effects && effects.forEach(effectFn => {
+        if(effectFn !== activeEffect){
+            effectsToRun.add(effectFn)
         }
     })
-    effetsToRun.forEach(effect=>{
-        const { scheduler } = effect.options
-        if (scheduler) {
-            scheduler(effect);
+    effectsToRun.forEach(effectFn => {
+        if (effectFn.options.scheduler) {
+            effectFn.options.scheduler(effectFn)
         } else {
-            effect()
+            effectFn()
         }
     })
 }
 
 const effectStack = []
 function effect(fn, options = {}){
-    const hofn = () => {
-        cleanup(hofn);
-        activeEffect = hofn;
-        effectStack.push(hofn);
-        const res = fn();
-        effectStack.pop();
+    const effectFn = () => {
+        cleanup(effectFn)
+        activeEffect = effectFn
+        effectStack.push(effectFn)
+        const res = fn()
+        effectStack.pop()
         activeEffect = effectStack[effectStack.length - 1]
-        return res
+        return res // 返回方法执行结果, 待使用
     }
-    hofn.options = options;
-    hofn.deps = [];
+    effectFn.options = options
+    effectFn.deps = []
+    // lazy时不执行
     if(!options.lazy){
-        hofn()
+        effectFn()
     }
-    return hofn;
+    return effectFn
 }
 
-function cleanup(hofn){
-    for(let i=0; i<hofn.deps.length; i++){
-        const deps = hofn.deps[i];
-        deps.delete(hofn)
+function cleanup(effectFn){
+    for(let i=0; i<effectFn.deps.length; i++){
+        const deps = effectFn.deps[i]
+        deps.delete(effectFn)
     }
-    hofn.deps.length = 0;
+    effectFn.deps.length = 0
 }
 
-
-function computed(getter){
-    let dirty = true;
-    let val;
-    const effectFn = effect(getter,{
+// 封装一个包含value属性的对象, value的getter触发track, computed改变时, 触发trigger
+// 由于要惰性求值, 添加一个dirty标志, trigger触发之前, 将dirty置为true
+// 只有在dirty为true时，value的getter才会重新执行computedGetter, 否则直接返回上次计算的值
+function computed(computedGetter){
+    let val, dirty = true
+    const effectFn = effect(computedGetter, {
         lazy: true,
         scheduler(){
-            dirty = true;
+            dirty = true
             trigger(computedObj, 'value')
         }
     })
@@ -102,11 +103,15 @@ function computed(getter){
             return val
         }
     }
-    return computedObj;
+    return computedObj
 }
 
 const computedApp = document.getElementById('app-computed')
 const btn = document.getElementById('btn')
+btn.addEventListener('click', () => { 
+    proxyObj.bool = !proxyObj.bool
+})
+
 const computedString = computed(() => `${proxyObj.num} - ${proxyObj.bool ? 'show' : 'hidden'}`)
 
 effect(()=>{

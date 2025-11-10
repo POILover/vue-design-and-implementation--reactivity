@@ -51,7 +51,7 @@ function effect(fn){
         effectStack.push(effectFn)
         fn()
         effectStack.pop()
-        activeEffect = effectStack[effectStack.length - 1]
+        activeEffect = effectStack[effectStack.length - 1] // 最终还是undefined
     }
     effectFn.deps = []
     effectFn()

@@ -45,8 +45,8 @@ function trigger(target, key){
 
 /*
     条件渲染的情况下会导致依赖收集错误的问题
-    解决方案：每次执行时都清除掉之前的依赖
-    实现：封装一个方法，然后给这个方法添加deps属性，这个方法执行时能清理这个deps，并且具有原来effect方法的作用
+    解决方案：每次执行时都清除掉之前的依赖, 并重新收集
+    实现：封装一个副作用方法，然后给这个方法添加deps属性, deps反向关联这个方法所关联的所有依赖，这个方法执行时能清理这个deps，并且具有原来effect方法的作用
     注意：不能直接在fn上挂deps, 除了要保证用户提供fn的纯洁性, 这个fn可能会被多次effect, 它们应该是独立的
 */
 function effect(fn){
@@ -65,7 +65,7 @@ function cleanup(effectFn){
         const deps = effectFn.deps[i]
         deps.delete(effectFn)
     }
-    // 原地清空deps, 指向的引用数组都会被清空
+    // 原地清空deps, 指针指向的引用数组都会被清空
     effectFn.deps.length = 0
 }
 

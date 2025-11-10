@@ -38,14 +38,15 @@ function trigger(target, key){
         return
     }
     const effects = depsMap.get(key)
-    const effectsToRun = new Set();
+    const effectsToRun = new Set()
     effects && effects.forEach(effectFn => {
-        // 若执行的渲染函数和全局副作用函数相同, 则不执行
-        if (effectFn !== activeEffect) {
-            effectsToRun.add(effectFn);
+        // 读写共存会导致副作用方法无限循环执行, 核心原因是收集和触发同时发生
+        // 解决方案是依赖收集时[activeEffect===effectFn], 不执行这个依赖
+        if(effectFn !== activeEffect){
+            effectsToRun.add(effectFn)
         }
     })
-    effectsToRun.forEach(fn => fn());
+    effectsToRun.forEach(fn => fn())
 }
 
 const effectStack = []
